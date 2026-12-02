@@ -321,24 +321,6 @@ export default function RegistrationPageClient({ remainingSlots, availableHeroTe
       }
 
       if (result.snapToken) {
-        const midtransClientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || '';
-        const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true' || !midtransClientKey.startsWith('SB-');
-        const snapUrl = isProduction
-          ? 'https://app.midtrans.com/snap/snap.js'
-          : 'https://app.sandbox.midtrans.com/snap/snap.js';
-
-        if (!document.getElementById('snap-script')) {
-          await new Promise<void>((resolve, reject) => {
-            const script = document.createElement('script');
-            script.id = 'snap-script';
-            script.src = snapUrl;
-            script.setAttribute('data-client-key', midtransClientKey || '');
-            script.onload = () => resolve();
-            script.onerror = () => reject();
-            document.head.appendChild(script);
-          });
-        }
-
         const payment: PendingPayment = {
           snapToken: result.snapToken,
           registrationCode: result.registrationCode,
@@ -349,10 +331,37 @@ export default function RegistrationPageClient({ remainingSlots, availableHeroTe
         setPendingPayment(payment);
         savePendingToStorage(payment);
 
-        if (window.snap && typeof window.snap.pay === 'function') {
-          openSnap(payment);
-        } else if (result.paymentUrl) {
-          window.location.href = result.paymentUrl;
+        try {
+          const midtransClientKey = process.env.NEXT_PUBLIC_MIDTRANS_CLIENT_KEY || '';
+          const isProduction = process.env.MIDTRANS_IS_PRODUCTION === 'true' || !midtransClientKey.startsWith('SB-');
+          const snapUrl = isProduction
+            ? 'https://app.midtrans.com/snap/snap.js'
+            : 'https://app.sandbox.midtrans.com/snap/snap.js';
+
+          if (!document.getElementById('snap-script')) {
+            await new Promise<void>((resolve, reject) => {
+              const script = document.createElement('script');
+              script.id = 'snap-script';
+              script.src = snapUrl;
+              script.setAttribute('data-client-key', midtransClientKey || '');
+              script.onload = () => resolve();
+              script.onerror = () => reject(new Error('Gagal memuat Midtrans Snap script'));
+              document.head.appendChild(script);
+            });
+          }
+
+          if (window.snap && typeof window.snap.pay === 'function') {
+            openSnap(payment);
+          } else if (result.paymentUrl) {
+            window.location.href = result.paymentUrl;
+          }
+        } catch (snapErr) {
+          console.error('Midtrans Snap fallback to redirect URL:', snapErr);
+          if (result.paymentUrl) {
+            window.location.href = result.paymentUrl;
+          } else {
+            router.push(`/payment/pending?code=${result.registrationCode}&team=${encodeURIComponent(data.team_name)}`);
+          }
         }
       } else if (result.paymentUrl) {
         savePendingToStorage({
