@@ -36,11 +36,6 @@ export async function getAvailableHeroTeams(): Promise<HeroTeam[]> {
 }
 
 export async function registerTeam(payload: RegistrationPayload) {
-  const isRegistrationClosed = true;
-  if (isRegistrationClosed) {
-    return { error: 'Pendaftaran turnamen telah resmi ditutup oleh panitia.' };
-  }
-
   const supabase = createServerSupabase();
 
   // Validate hero team name selection
@@ -74,6 +69,7 @@ export async function registerTeam(payload: RegistrationPayload) {
   const { count } = await supabase
     .from('teams')
     .select('*', { count: 'exact', head: true })
+    .neq('registration_code', 'SYS-BRK')
     .in('payment_status', ['paid', 'pending']);
 
   const maxSlots = parseInt(process.env.NEXT_PUBLIC_MAX_SLOTS || '64');
@@ -213,7 +209,16 @@ export async function uploadTeamLogo(formData: FormData) {
 }
 
 export async function getRemainingSlots() {
-  return 0;
+  const supabase = createServerSupabase();
+  const maxSlots = parseInt(process.env.NEXT_PUBLIC_MAX_SLOTS || '64');
+
+  const { count } = await supabase
+    .from('teams')
+    .select('*', { count: 'exact', head: true })
+    .neq('registration_code', 'SYS-BRK')
+    .in('payment_status', ['paid', 'pending']);
+
+  return Math.max(0, maxSlots - (count || 0));
 }
 
 export async function getTeamByRegistrationCode(code: string) {
