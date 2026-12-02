@@ -36,7 +36,7 @@ const optionalPlayerSchema = z.object({
 const formSchema = z.object({
   team_name: z.string().min(1, 'Wajib memilih nama tim Pahlawan'),
   captain_name: z.string().min(3, 'Nama kapten minimal 3 karakter'),
-  whatsapp: z.string().min(10, 'Nomor WA minimal 10 digit').regex(/^[0-9+]+$/, 'Nomor tidak valid'),
+  whatsapp: z.string().min(10, 'Nomor WA minimal 10 digit').max(15, 'Nomor WA maksimal 15 digit').regex(/^[0-9+]+$/, 'Nomor tidak valid'),
   players: z.array(playerSchema).length(5),
   substitutes: z.array(optionalPlayerSchema).max(2),
   agreed: z.boolean().refine((v) => v === true, { message: 'Wajib menyetujui peraturan' }),

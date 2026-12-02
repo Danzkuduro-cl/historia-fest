@@ -166,8 +166,9 @@ export default function StepTeamInfo({ availableHeroTeams }: StepTeamInfoProps) 
         placeholder="08xx atau +628xx"
         required
         type="tel"
+        maxLength={15}
         error={errors.whatsapp?.message as string}
-        hint="Akan digunakan panitia untuk konfirmasi pembayaran & koordinasi"
+        hint="Maksimal 15 digit · Digunakan panitia untuk konfirmasi & koordinasi"
         icon={<Phone className="w-4 h-4 text-slate-500" />}
         {...register('whatsapp')}
       />

@@ -83,13 +83,18 @@ export async function registerTeam(payload: RegistrationPayload) {
   // Set default hero logo if logo_url not specified
   const logoUrl = payload.logo_url || `/images/heroes/${validHero.id}.png`;
 
+  const cleanWhatsapp = payload.whatsapp.trim();
+  if (cleanWhatsapp.length > 15) {
+    return { error: 'Nomor WhatsApp maksimal 15 karakter.' };
+  }
+
   // Insert team
   const { data: team, error: teamError } = await supabase
     .from('teams')
     .insert({
       team_name: payload.team_name,
       captain_name: payload.captain_name,
-      whatsapp: payload.whatsapp,
+      whatsapp: cleanWhatsapp,
       logo_url: logoUrl,
       registration_code: registrationCode,
       payment_status: 'pending',
